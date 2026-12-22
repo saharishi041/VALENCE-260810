@@ -1,0 +1,6 @@
+{
+  "name": "VALENCE",
+  "description": "Competitive 3D tactical first-person shooter with original agents, weapons, tactical maps, and real-time authoritative multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly isolated player progression, competitive stats, and cosmetic loadout.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerCode": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^VAL-[A-HJ-NP-Z2-9]{6}$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\- ]+$" },
+        "tag": { "type": "string", "minLength": 2, "maxLength": 8, "pattern": "^[a-zA-Z0-9]+$" },
+        "bio": { "type": "string", "maxLength": 140 },
+        "bannerId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "showcaseAgentId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "showcaseWeaponId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "credits": { "type": "integer" },
+        "rankTier": { "type": "string", "enum": ["Ironplate", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Apex"] },
+        "rankPoints": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "headshots": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "equippedAgent": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unlockedAgents": { "type": "array", "description": "Bounded list of unlocked agent IDs (max 32)." },
+        "unlockedWeapons": { "type": "array", "description": "Bounded list of unlocked arsenal weapon IDs (max 32)." },
+        "unlockedSkins": { "type": "array", "description": "Bounded list of unlocked cosmetic skin IDs (max 32)." },
+        "achievements": { "type": "array", "description": "Bounded list of earned achievement IDs (max 32)." },
+        "equippedSkins": { "type": "object", "description": "Map of weaponId to skinId." },
+        "missionDate": { "type": "string", "minLength": 8, "maxLength": 16, "pattern": "^[0-9\\-]+$" },
+        "missionProgress": { "type": "object", "description": "Daily mission counters (kills, headshots, matches, wins, damage, drills)." },
+        "claimedMissions": { "type": "array", "description": "Bounded list of claimed daily mission IDs (max 16)." },
+        "lastDailyClaimDate": { "type": "string", "minLength": 8, "maxLength": 16, "pattern": "^[0-9\\-]+$" },
+        "loginStreak": { "type": "integer" },
+        "firstWinDate": { "type": "string", "minLength": 8, "maxLength": 16, "pattern": "^[0-9\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "tag", "level", "xp", "credits", "rankTier", "rankPoints", "wins", "losses", "kills", "deaths", "headshots", "matchesPlayed", "equippedAgent", "unlockedSkins", "achievements", "equippedSkins", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private PII and user preferences strictly restricted to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "settings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "settings", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII competitive ranking record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\- ]+$" },
+        "tag": { "type": "string", "minLength": 2, "maxLength": 8, "pattern": "^[a-zA-Z0-9]+$" },
+        "rankTier": { "type": "string", "enum": ["Ironplate", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Apex"] },
+        "rankPoints": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "level": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "tag", "rankTier", "rankPoints", "wins", "kills", "deaths", "level", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed match summary owned by the authenticated player.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["competitive", "unrated", "deathmatch", "tdm", "ai_tdm", "custom", "practice"] },
+        "mapId": { "type": "string", "enum": ["helios_foundry", "vespera_quay", "kharak_array"] },
+        "agentId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "result": { "type": "string", "enum": ["WIN", "LOSS", "DRAW"] },
+        "scoreTeamA": { "type": "integer" },
+        "scoreTeamB": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "assists": { "type": "integer" },
+        "headshots": { "type": "integer" },
+        "damage": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "rpDelta": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "ownerUid", "mode", "mapId", "agentId", "result", "scoreTeamA", "scoreTeamB", "kills", "deaths", "assists", "headshots", "damage", "xpEarned", "rpDelta", "createdAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Subcollection entry for player friends list.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "friendUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "tag": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "playerCode": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^VAL-[A-HJ-NP-Z2-9]{6}$" },
+        "status": { "type": "string", "enum": ["accepted", "pending"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "friendUid", "username", "tag", "status", "updatedAt"]
+    },
+    "PlayerDirectoryEntry": {
+      "title": "PlayerDirectoryEntry",
+      "description": "Public non-PII operative lookup card and live cross-origin online/room presence keyed strictly by permanent playerCode (get only, no list).",
+      "type": "object",
+      "properties": {
+        "playerCode": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^VAL-[A-HJ-NP-Z2-9]{6}$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\- ]+$" },
+        "tag": { "type": "string", "minLength": 2, "maxLength": 8, "pattern": "^[a-zA-Z0-9]+$" },
+        "level": { "type": "integer" },
+        "rankTier": { "type": "string", "enum": ["Ironplate", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Apex"] },
+        "rankPoints": { "type": "integer" },
+        "bio": { "type": "string", "maxLength": 140 },
+        "bannerId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "showcaseAgentId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "showcaseWeaponId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "showcaseSkinId": { "type": "string", "minLength": 1, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "wins": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "onlineStatus": { "type": "string", "enum": ["online", "offline"] },
+        "presenceHeartbeatMs": { "type": "integer" },
+        "inRoom": { "type": "boolean" },
+        "roomId": { "type": "string", "maxLength": 64 },
+        "roomName": { "type": "string", "maxLength": 48 },
+        "roomMode": { "type": "string", "enum": ["competitive", "unrated", "deathmatch", "tdm", "ai_tdm", "practice", "custom", ""] },
+        "roomInviteCode": { "type": "string", "maxLength": 16 },
+        "joinable": { "type": "boolean" },
+        "serverOrigin": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerCode", "uid", "username", "tag", "level", "rankTier", "rankPoints", "bio", "bannerId", "titleId", "showcaseAgentId", "showcaseWeaponId", "showcaseSkinId", "wins", "kills", "deaths", "matchesPlayed", "updatedAt"]
+    },
+    "LobbyInvite": {
+      "title": "LobbyInvite",
+      "description": "Cross-server party and match invitation delivered in real time between signed-in players.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 2, "maxLength": 36 },
+        "fromCode": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^VAL-[A-HJ-NP-Z2-9]{6}$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetCode": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^VAL-[A-HJ-NP-Z2-9]{6}$" },
+        "partyId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["competitive", "unrated", "deathmatch", "tdm", "ai_tdm", "practice", "custom"] },
+        "mapId": { "type": "string", "enum": ["helios_foundry", "vespera_quay", "kharak_array"] },
+        "roomId": { "type": "string", "maxLength": 64 },
+        "roomName": { "type": "string", "maxLength": 48 },
+        "roomInviteCode": { "type": "string", "maxLength": 16 },
+        "serverOrigin": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteId", "fromUid", "fromName", "fromCode", "targetUid", "targetCode", "partyId", "mode", "mapId", "status", "createdAt", "updatedAt"]
+    },
+    "NotificationEntry": {
+      "title": "NotificationEntry",
+      "description": "Subcollection entry for player notifications.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "type": { "type": "string", "enum": ["party", "friend", "reward", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "body", "type", "read", "createdAt"]
+    },
+    "ReportEntry": {
+      "title": "ReportEntry",
+      "description": "Player abuse/cheating report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "reason": { "type": "string", "enum": ["cheating", "toxicity", "griefing", "exploiting"] },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetName", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player progression and non-PII loadout document."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated PII and private settings document."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Player friends subcollection."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationEntry" },
+      "description": "Player notifications subcollection."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competitive leaderboard entry (no PII)."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Match history records scoped to ownerUid."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportEntry" },
+      "description": "Player moderation reports."
+    },
+    "/playerDirectory/{playerCode}": {
+      "schema": { "$ref": "#/entities/PlayerDirectoryEntry" },
+      "description": "Zero-enumeration public operative card & live presence lookup by exact player code."
+    },
+    "/lobbyInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/LobbyInvite" },
+      "description": "Real-time cross-origin party & lobby invitations scoped strictly to sender and recipient."
+    }
+  }
+}

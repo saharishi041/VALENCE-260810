@@ -1,0 +1,470 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlayerCode(code) {
+      return code is string && code.size() == 10 && code.matches('^VAL-[A-HJ-NP-Z2-9]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRankTier(tier) {
+      return tier in ['Ironplate', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant', 'Apex'];
+    }
+
+    function isValidBoundedStringList(list) {
+      return list is list && list.size() <= 32 && (list.size() == 0 || (list[0] is string && list[0].size() <= 64));
+    }
+
+    function isValidDateString(val) {
+      return val is string && (val == '' || (val.size() >= 8 && val.size() <= 16 && val.matches('^[0-9\\-]+$')));
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'username', 'tag', 'level', 'xp', 'credits', 'rankTier', 'rankPoints',
+          'wins', 'losses', 'kills', 'deaths', 'headshots', 'matchesPlayed',
+          'equippedAgent', 'unlockedSkins', 'achievements', 'equippedSkins',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerCode', 'username', 'tag', 'bio', 'bannerId', 'titleId',
+          'showcaseAgentId', 'showcaseWeaponId',
+          'level', 'xp', 'credits', 'rankTier', 'rankPoints',
+          'wins', 'losses', 'kills', 'deaths', 'headshots', 'matchesPlayed',
+          'equippedAgent', 'unlockedAgents', 'unlockedWeapons', 'unlockedSkins', 'achievements', 'equippedSkins',
+          'missionDate', 'missionProgress', 'claimedMissions',
+          'lastDailyClaimDate', 'loginStreak', 'firstWinDate',
+          'email', 'displayName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && (!('playerCode' in data) || isValidPlayerCode(data.playerCode))
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24 && data.username.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8 && data.tag.matches('^[a-zA-Z0-9]+$')
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 140))
+        && (!('bannerId' in data) || (data.bannerId is string && isValidId(data.bannerId) && data.bannerId.size() <= 32))
+        && (!('titleId' in data) || (data.titleId is string && isValidId(data.titleId) && data.titleId.size() <= 32))
+        && (!('showcaseAgentId' in data) || (data.showcaseAgentId is string && isValidId(data.showcaseAgentId) && data.showcaseAgentId.size() <= 32))
+        && (!('showcaseWeaponId' in data) || (data.showcaseWeaponId is string && isValidId(data.showcaseWeaponId) && data.showcaseWeaponId.size() <= 32))
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.credits is int && data.credits >= 0 && data.credits <= 10000000
+        && data.rankTier is string && isValidRankTier(data.rankTier)
+        && data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 10000
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 1000000
+        && data.kills is int && data.kills >= 0 && data.kills <= 10000000
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 10000000
+        && data.headshots is int && data.headshots >= 0 && data.headshots <= 10000000
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000
+        && data.equippedAgent is string && isValidId(data.equippedAgent) && data.equippedAgent.size() <= 32
+        && (!('unlockedAgents' in data) || isValidBoundedStringList(data.unlockedAgents))
+        && (!('unlockedWeapons' in data) || isValidBoundedStringList(data.unlockedWeapons))
+        && isValidBoundedStringList(data.unlockedSkins)
+        && isValidBoundedStringList(data.achievements)
+        && data.equippedSkins is map && data.equippedSkins.keys().size() <= 32
+        && (!('missionDate' in data) || isValidDateString(data.missionDate))
+        && (!('missionProgress' in data) || (data.missionProgress is map && data.missionProgress.keys().size() <= 8))
+        && (!('claimedMissions' in data) || isValidBoundedStringList(data.claimedMissions))
+        && (!('lastDailyClaimDate' in data) || isValidDateString(data.lastDailyClaimDate))
+        && (!('loginStreak' in data) || (data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 3650))
+        && (!('firstWinDate' in data) || isValidDateString(data.firstWinDate))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfileUpdate(data, prev, userId) {
+      return data.diff(prev).affectedKeys().hasOnly([
+          'uid', 'playerCode', 'username', 'tag', 'bio', 'bannerId', 'titleId',
+          'showcaseAgentId', 'showcaseWeaponId',
+          'level', 'xp', 'credits', 'rankTier', 'rankPoints',
+          'wins', 'losses', 'kills', 'deaths', 'headshots', 'matchesPlayed',
+          'equippedAgent', 'unlockedAgents', 'unlockedWeapons', 'unlockedSkins',
+          'achievements', 'equippedSkins',
+          'missionDate', 'missionProgress', 'claimedMissions',
+          'lastDailyClaimDate', 'loginStreak', 'firstWinDate',
+          'createdAt', 'updatedAt'
+        ])
+        && (!('uid' in data) || (data.uid == userId && isValidId(data.uid)))
+        && (!('uid' in prev) || !(prev.uid is string) || prev.uid == '' || data.uid == prev.uid)
+        && (!('playerCode' in prev) || !(prev.playerCode is string) || !isValidPlayerCode(prev.playerCode) || data.playerCode == prev.playerCode)
+        && (!('playerCode' in data.diff(prev).affectedKeys()) || isValidPlayerCode(data.playerCode))
+        && (!('username' in data.diff(prev).affectedKeys()) || (data.username is string && data.username.size() >= 2 && data.username.size() <= 24 && data.username.matches('^[a-zA-Z0-9_\\- ]+$')))
+        && (!('tag' in data.diff(prev).affectedKeys()) || (data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8 && data.tag.matches('^[a-zA-Z0-9]+$')))
+        && (!('bio' in data.diff(prev).affectedKeys()) || (data.bio is string && data.bio.size() <= 140))
+        && (!('bannerId' in data.diff(prev).affectedKeys()) || (data.bannerId is string && isValidId(data.bannerId) && data.bannerId.size() <= 32))
+        && (!('titleId' in data.diff(prev).affectedKeys()) || (data.titleId is string && isValidId(data.titleId) && data.titleId.size() <= 32))
+        && (!('showcaseAgentId' in data.diff(prev).affectedKeys()) || (data.showcaseAgentId is string && isValidId(data.showcaseAgentId) && data.showcaseAgentId.size() <= 32))
+        && (!('showcaseWeaponId' in data.diff(prev).affectedKeys()) || (data.showcaseWeaponId is string && isValidId(data.showcaseWeaponId) && data.showcaseWeaponId.size() <= 32))
+        && (!('level' in data.diff(prev).affectedKeys()) || (data.level is int && data.level >= 1 && data.level <= 999))
+        && (!('xp' in data.diff(prev).affectedKeys()) || (data.xp is int && data.xp >= 0 && data.xp <= 100000000))
+        && (!('credits' in data.diff(prev).affectedKeys()) || (data.credits is int && data.credits >= 0 && data.credits <= 10000000))
+        && (!('rankTier' in data.diff(prev).affectedKeys()) || (data.rankTier is string && isValidRankTier(data.rankTier)))
+        && (!('rankPoints' in data.diff(prev).affectedKeys()) || (data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 10000))
+        && (!('wins' in data.diff(prev).affectedKeys()) || (data.wins is int && data.wins >= 0 && data.wins <= 1000000))
+        && (!('losses' in data.diff(prev).affectedKeys()) || (data.losses is int && data.losses >= 0 && data.losses <= 1000000))
+        && (!('kills' in data.diff(prev).affectedKeys()) || (data.kills is int && data.kills >= 0 && data.kills <= 10000000))
+        && (!('deaths' in data.diff(prev).affectedKeys()) || (data.deaths is int && data.deaths >= 0 && data.deaths <= 10000000))
+        && (!('headshots' in data.diff(prev).affectedKeys()) || (data.headshots is int && data.headshots >= 0 && data.headshots <= 10000000))
+        && (!('matchesPlayed' in data.diff(prev).affectedKeys()) || (data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000))
+        && (!('equippedAgent' in data.diff(prev).affectedKeys()) || (data.equippedAgent is string && isValidId(data.equippedAgent) && data.equippedAgent.size() <= 32))
+        && (!('unlockedAgents' in data.diff(prev).affectedKeys()) || isValidBoundedStringList(data.unlockedAgents))
+        && (!('unlockedWeapons' in data.diff(prev).affectedKeys()) || isValidBoundedStringList(data.unlockedWeapons))
+        && (!('unlockedSkins' in data.diff(prev).affectedKeys()) || isValidBoundedStringList(data.unlockedSkins))
+        && (!('achievements' in data.diff(prev).affectedKeys()) || isValidBoundedStringList(data.achievements))
+        && (!('equippedSkins' in data.diff(prev).affectedKeys()) || (data.equippedSkins is map && data.equippedSkins.keys().size() <= 32))
+        && (!('missionDate' in data.diff(prev).affectedKeys()) || isValidDateString(data.missionDate))
+        && (!('missionProgress' in data.diff(prev).affectedKeys()) || (data.missionProgress is map && data.missionProgress.keys().size() <= 8))
+        && (!('claimedMissions' in data.diff(prev).affectedKeys()) || isValidBoundedStringList(data.claimedMissions))
+        && (!('lastDailyClaimDate' in data.diff(prev).affectedKeys()) || isValidDateString(data.lastDailyClaimDate))
+        && (!('loginStreak' in data.diff(prev).affectedKeys()) || (data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 3650))
+        && (!('firstWinDate' in data.diff(prev).affectedKeys()) || isValidDateString(data.firstWinDate))
+        && (!('createdAt' in prev) || !(prev.createdAt is timestamp) || data.createdAt == prev.createdAt)
+        && (!('createdAt' in data.diff(prev).affectedKeys()) || ((!('createdAt' in prev) || !(prev.createdAt is timestamp)) && data.createdAt == request.time))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'settings', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'settings', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.settings is map && data.settings.keys().size() <= 32
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'username', 'tag', 'rankTier', 'rankPoints', 'wins', 'kills', 'deaths', 'level', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'tag', 'rankTier', 'rankPoints', 'wins', 'kills', 'deaths', 'level', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24 && data.username.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8 && data.tag.matches('^[a-zA-Z0-9]+$')
+        && data.rankTier is string && isValidRankTier(data.rankTier)
+        && data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 10000
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.kills is int && data.kills >= 0 && data.kills <= 10000000
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data, matchId) {
+      return data.keys().hasAll([
+          'matchId', 'ownerUid', 'mode', 'mapId', 'agentId', 'result',
+          'scoreTeamA', 'scoreTeamB', 'kills', 'deaths', 'assists', 'headshots', 'damage', 'xpEarned', 'rpDelta', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId', 'ownerUid', 'mode', 'mapId', 'agentId', 'result',
+          'scoreTeamA', 'scoreTeamB', 'kills', 'deaths', 'assists', 'headshots', 'damage', 'xpEarned', 'rpDelta', 'createdAt'
+        ])
+        && data.matchId == matchId
+        && isValidId(data.matchId)
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.ownerUid)
+        && data.mode in ['competitive', 'unrated', 'deathmatch', 'tdm', 'ai_tdm', 'custom', 'practice']
+        && data.mapId in ['helios_foundry', 'vespera_quay', 'kharak_array']
+        && data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 32
+        && data.result in ['WIN', 'LOSS', 'DRAW']
+        && data.scoreTeamA is int && data.scoreTeamA >= 0 && data.scoreTeamA <= 100
+        && data.scoreTeamB is int && data.scoreTeamB >= 0 && data.scoreTeamB <= 100
+        && data.kills is int && data.kills >= 0 && data.kills <= 200
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 200
+        && data.assists is int && data.assists >= 0 && data.assists <= 200
+        && data.headshots is int && data.headshots >= 0 && data.headshots <= 200
+        && data.damage is int && data.damage >= 0 && data.damage <= 100000
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 10000
+        && data.rpDelta is int && data.rpDelta >= -100 && data.rpDelta <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFriendEntry(data, userId, friendId) {
+      return data.keys().hasAll(['ownerUid', 'friendUid', 'username', 'tag', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'friendUid', 'username', 'tag', 'playerCode', 'status', 'updatedAt'])
+        && data.ownerUid == userId
+        && data.friendUid == friendId
+        && isValidId(data.friendUid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8
+        && (!('playerCode' in data) || isValidPlayerCode(data.playerCode))
+        && data.status in ['accepted', 'pending']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerDirectoryEntry(data, playerCode) {
+      return data.keys().hasAll([
+          'playerCode', 'uid', 'username', 'tag', 'level', 'rankTier', 'rankPoints',
+          'bio', 'bannerId', 'titleId', 'showcaseAgentId', 'showcaseWeaponId', 'showcaseSkinId',
+          'wins', 'kills', 'deaths', 'matchesPlayed', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'playerCode', 'uid', 'username', 'tag', 'level', 'rankTier', 'rankPoints',
+          'bio', 'bannerId', 'titleId', 'showcaseAgentId', 'showcaseWeaponId', 'showcaseSkinId',
+          'wins', 'kills', 'deaths', 'matchesPlayed',
+          'onlineStatus', 'presenceHeartbeatMs', 'inRoom', 'roomId', 'roomName',
+          'roomMode', 'roomInviteCode', 'joinable', 'serverOrigin',
+          'updatedAt'
+        ])
+        && data.playerCode == playerCode
+        && isValidPlayerCode(data.playerCode)
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24 && data.username.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8 && data.tag.matches('^[a-zA-Z0-9]+$')
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.rankTier is string && isValidRankTier(data.rankTier)
+        && data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 10000
+        && data.bio is string && data.bio.size() <= 140
+        && isValidId(data.bannerId) && data.bannerId.size() <= 32
+        && isValidId(data.titleId) && data.titleId.size() <= 32
+        && isValidId(data.showcaseAgentId) && data.showcaseAgentId.size() <= 32
+        && isValidId(data.showcaseWeaponId) && data.showcaseWeaponId.size() <= 32
+        && isValidId(data.showcaseSkinId) && data.showcaseSkinId.size() <= 48
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.kills is int && data.kills >= 0 && data.kills <= 10000000
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 10000000
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000
+        && (!('onlineStatus' in data) || (data.onlineStatus is string && data.onlineStatus in ['online', 'offline']))
+        && (!('presenceHeartbeatMs' in data) || (data.presenceHeartbeatMs is int && data.presenceHeartbeatMs >= 0 && data.presenceHeartbeatMs <= 9999999999999))
+        && (!('inRoom' in data) || data.inRoom is bool)
+        && (!('roomId' in data) || (data.roomId is string && data.roomId.size() <= 64 && (data.roomId == '' || isValidId(data.roomId))))
+        && (!('roomName' in data) || (data.roomName is string && data.roomName.size() <= 48))
+        && (!('roomMode' in data) || (data.roomMode is string && data.roomMode in ['competitive', 'unrated', 'deathmatch', 'tdm', 'ai_tdm', 'practice', 'custom', '']))
+        && (!('roomInviteCode' in data) || (data.roomInviteCode is string && data.roomInviteCode.size() <= 16))
+        && (!('joinable' in data) || data.joinable is bool)
+        && (!('serverOrigin' in data) || (data.serverOrigin is string && data.serverOrigin.size() <= 160))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLobbyInvite(data, inviteId) {
+      return data.keys().hasAll([
+          'inviteId', 'fromUid', 'fromName', 'fromCode', 'targetUid', 'targetCode',
+          'partyId', 'mode', 'mapId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'inviteId', 'fromUid', 'fromName', 'fromCode', 'targetUid', 'targetCode',
+          'partyId', 'mode', 'mapId', 'roomId', 'roomName', 'roomInviteCode',
+          'serverOrigin', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.inviteId == inviteId
+        && isValidId(data.inviteId)
+        && isValidId(data.fromUid)
+        && data.fromName is string && data.fromName.size() >= 2 && data.fromName.size() <= 36
+        && isValidPlayerCode(data.fromCode)
+        && isValidId(data.targetUid)
+        && isValidPlayerCode(data.targetCode)
+        && isValidId(data.partyId) && data.partyId.size() <= 64
+        && data.mode is string && data.mode in ['competitive', 'unrated', 'deathmatch', 'tdm', 'ai_tdm', 'practice', 'custom']
+        && data.mapId is string && data.mapId in ['helios_foundry', 'vespera_quay', 'kharak_array']
+        && (!('roomId' in data) || (data.roomId is string && data.roomId.size() <= 64 && (data.roomId == '' || isValidId(data.roomId))))
+        && (!('roomName' in data) || (data.roomName is string && data.roomName.size() <= 48))
+        && (!('roomInviteCode' in data) || (data.roomInviteCode is string && data.roomInviteCode.size() <= 16))
+        && (!('serverOrigin' in data) || (data.serverOrigin is string && data.serverOrigin.size() <= 160))
+        && data.status is string && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationEntry(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.ownerUid == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 240
+        && data.type in ['party', 'friend', 'reward', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReportEntry(data) {
+      return data.keys().hasAll(['reporterUid', 'targetName', 'reason', 'details', 'createdAt'])
+        && data.keys().hasOnly(['reporterUid', 'targetName', 'reason', 'details', 'createdAt'])
+        && data.reporterUid == request.auth.uid
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 64
+        && data.reason in ['cheating', 'toxicity', 'griefing', 'exploiting']
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfileCreate(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && resource != null
+        && isValidUserProfileUpdate(incoming(), existing(), userId);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && resource != null
+          && isValidUserPrivate(incoming(), userId)
+          && (!('uid' in existing()) || incoming().uid == existing().uid)
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'email', 'settings', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /friends/{friendId} {
+        allow get: if isValidId(userId) && isValidId(friendId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(friendId) && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && isValidFriendEntry(incoming(), userId, friendId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(friendId) && isOwner(userId)
+          && isValidFriendEntry(incoming(), userId, friendId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().friendUid == existing().friendUid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'username', 'tag', 'playerCode', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(friendId) && isOwner(userId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(notifId) && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && isValidNotificationEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId)
+          && isValidNotificationEntry(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && resource != null
+        && isValidLeaderboardEntry(incoming(), userId)
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'uid', 'username', 'tag', 'rankTier', 'rankPoints', 'wins', 'kills', 'deaths', 'level', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && isVerified() && existing().ownerUid == request.auth.uid;
+      allow list: if isVerified() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidId(matchId) && isVerified()
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && isValidMatchRecord(incoming(), matchId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /reports/{reportId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if isValidId(reportId) && isVerified()
+        && isValidReportEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /playerDirectory/{playerCode} {
+      allow get: if isValidPlayerCode(playerCode) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidPlayerCode(playerCode) && isVerified()
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && isValidPlayerDirectoryEntry(incoming(), playerCode)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidPlayerCode(playerCode) && isOwner(existing().uid)
+        && isValidPlayerDirectoryEntry(incoming(), playerCode)
+        && incoming().uid == existing().uid
+        && incoming().playerCode == existing().playerCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'tag', 'level', 'rankTier', 'rankPoints',
+          'bio', 'bannerId', 'titleId', 'showcaseAgentId', 'showcaseWeaponId', 'showcaseSkinId',
+          'wins', 'kills', 'deaths', 'matchesPlayed',
+          'onlineStatus', 'presenceHeartbeatMs', 'inRoom', 'roomId', 'roomName',
+          'roomMode', 'roomInviteCode', 'joinable', 'serverOrigin',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /lobbyInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && isSignedIn()
+        && (existing().fromUid == request.auth.uid || existing().targetUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.targetUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+      allow create: if isValidId(inviteId) && isVerified()
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && incoming().fromUid == request.auth.uid
+        && incoming().targetUid != request.auth.uid
+        && isValidLobbyInvite(incoming(), inviteId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) && isVerified()
+        && isValidLobbyInvite(incoming(), inviteId)
+        && existing().status == 'pending'
+        && (existing().targetUid == request.auth.uid || existing().fromUid == request.auth.uid)
+        && incoming().inviteId == existing().inviteId
+        && incoming().fromUid == existing().fromUid
+        && incoming().targetUid == existing().targetUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(inviteId) && isSignedIn()
+        && (existing().targetUid == request.auth.uid || existing().fromUid == request.auth.uid);
+    }
+  }
+}
